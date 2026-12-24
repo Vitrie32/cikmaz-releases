@@ -72,6 +72,15 @@ jobs:
             gh release create $V Cikmaz-windows.zip Cikmaz-linux.tar.xz --title "ÇIKMAZ ${V#v}" --notes-file $NOT
           fi
           echo "Yayında: $V"
+      # itch.io: GitHub sayfası açıldıktan sonra. BUTLER_API_KEY sırrı yoksa atlanır; hata verirse GitHub sürümü yine yayında kalır
+      - name: itch.io'ya yükle
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
+          bash kod/araclar/itch_yukle.sh cikti/Cikmaz linux $V
+          bash kod/araclar/itch_yukle.sh cikti/Cikmaz-Windows windows $V
 
   # Telefon paketi: ötekilerle aynı anda derlenir, sürüm sayfası açılınca oraya eklenir.
   # İmza anahtarı depo sırlarında: ANDROID_ANAHTAR (keystore dosyasının base64 hâli) ve ANDROID_SIFRE.
@@ -152,3 +161,10 @@ jobs:
           for i in $(seq 90); do gh release view $V >/dev/null 2>&1 && break; sleep 20; done
           gh release upload $V cikti/Cikmaz-android.apk --clobber
           echo "Telefon paketi eklendi: $V"
+      - name: itch.io'ya yükle
+        if: github.event_name == 'workflow_dispatch' && steps.anahtar.outputs.tur == 'gercek'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
+          bash kod/araclar/itch_yukle.sh cikti/Cikmaz-android.apk android $V
