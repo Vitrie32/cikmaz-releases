@@ -168,3 +168,44 @@ jobs:
         run: |
           V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
           bash kod/araclar/itch_yukle.sh cikti/Cikmaz-android.apk android $V
+
+  # Tarayıcı sürümü: yalnız itch.io sayfasına yüklenir ("web" kanalı). Orada bir kez "This file will be played in the browser" işaretlenir.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GODOT: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Vitrie32/cikmaz
+          ssh-key: ${{ secrets.KOD_ANAHTARI }}
+          path: kod
+      - name: Godot kur
+        run: |
+          set -e
+          U=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -sSfL --retry 3 -o godot.zip $U/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -sSfL --retry 3 -o kalip.tpz $U/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q godot.zip
+          sudo install Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          K=$HOME/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p $K
+          unzip -q -j kalip.tpz templates/version.txt templates/web_nothreads_release.zip templates/web_nothreads_debug.zip -d $K
+          rm godot.zip kalip.tpz Godot_v$GODOT-stable_linux.x86_64
+      - name: Paketle
+        run: |
+          set -e
+          mkdir -p cikti kod/.godot
+          echo "deflate==0.9.0 --hash=sha256:cfca14731727716ca0a112e26911a5a94998d31bb04eb5cc4bc268a5a308ba8a" > d.txt
+          pip install -q --break-system-packages --only-binary=:all: --no-deps --require-hashes -r d.txt || echo "deflate kurulamadı"
+          YAPI=$PWD/yapi bash kod/araclar/web_paketle.sh $PWD/cikti > web.log 2>&1 || { tail -40 web.log; exit 1; }
+          du -sm cikti/Cikmaz-Web
+          [ $(du -sm cikti/Cikmaz-Web | cut -f1) -gt 200 ] || { echo "web paketi eksik"; exit 1; }
+      - name: itch.io'ya yükle
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
+          bash kod/araclar/itch_yukle.sh cikti/Cikmaz-Web web $V
