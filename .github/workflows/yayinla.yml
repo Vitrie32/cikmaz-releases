@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Vitrie32/cikmaz
+          ref: surum080
           ssh-key: ${{ secrets.KOD_ANAHTARI }}
           path: kod
       - name: Godot kur
@@ -140,6 +141,7 @@ jobs:
         if: steps.anahtar.outputs.tur != 'yok'
         with:
           repository: Vitrie32/cikmaz
+          ref: surum080
           ssh-key: ${{ secrets.KOD_ANAHTARI }}
           path: kod
       - name: Godot kur
@@ -202,6 +204,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Vitrie32/cikmaz
+          ref: surum080
           ssh-key: ${{ secrets.KOD_ANAHTARI }}
           path: kod
       - name: Godot kur
