@@ -30,7 +30,7 @@ jobs:
           sudo install Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
           K=$HOME/.local/share/godot/export_templates/$GODOT.stable
           mkdir -p $K
-          unzip -q -j kalip.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d $K
+          unzip -q -j kalip.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe -d $K
           rm godot.zip kalip.tpz Godot_v$GODOT-stable_linux.x86_64
       # Bu deponun kayıtları herkese açık: motor çıktısı dosyaya gider, yalnız hata olursa sonu yazılır
       - name: İçe aktar
@@ -62,6 +62,15 @@ jobs:
             python3 kod/araclar/guncelleme_uret.py cikti/Cikmaz-Windows/Cikmaz.exe windows cikti $V
           fi
           ls -l cikti
+      # Sunucu paketi: VDS'lerdeki sunucular yeni sürümü buradan kendileri indirir (sunucu/paket/guncelle.sh)
+      - name: Sunucu paketi
+        run: |
+          set -e
+          bash kod/araclar/sunucu_paketle.sh cikti > sun.log 2>&1 || { tail -30 sun.log; exit 1; }
+          read -r V P O < cikti/CikmazSunucu-linux.surum
+          echo "sunucu $V, protokol $P"
+          echo "$O  cikti/CikmazSunucu-linux.tar.gz" | sha256sum -c -
+          ls -l cikti/CikmazSunucu-*
       - name: Oyunu kısaca aç
         run: |
           K=0; (cd cikti/Cikmaz && timeout 180 ./Cikmaz.x86_64 --headless --quit-after 300) > oyun.log 2>&1 || K=$?
@@ -78,6 +87,8 @@ jobs:
           NOT=$PWD/kod/docs/SURUM_NOTU.md
           cd cikti
           G=$(ls guncelle-*.parca guncelle-*.liste 2>/dev/null || true)
+          # Özet dosyası en son: sunucular onu görünce paketi indirir
+          G="$G CikmazSunucu-windows.zip CikmazSunucu-linux.tar.gz CikmazSunucu-linux.surum"
           if gh release view $V >/dev/null 2>&1; then
             gh release upload $V Cikmaz-windows.zip Cikmaz-linux.tar.xz $G --clobber
           else
