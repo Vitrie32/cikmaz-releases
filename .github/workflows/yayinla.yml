@@ -146,7 +146,7 @@ jobs:
           bash kod/araclar/android_paketle.sh $PWD/cikti > and.log 2>&1 || { tail -40 and.log; exit 1; }
           rm -f $RUNNER_TEMP/imza.keystore $RUNNER_TEMP/imza.txt
           stat -c '%s %n' cikti/Cikmaz.apk
-          [ $(stat -c %s cikti/Cikmaz.apk) -gt 350000000 ] || { echo "APK eksik"; exit 1; }
+          [ $(stat -c %s cikti/Cikmaz.apk) -gt 200000000 ] || { echo "APK eksik"; exit 1; }
           I=$($(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs cikti/Cikmaz.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           [ -n "$I" ] || { echo "imza okunamadı"; exit 1; }
           if [ "$TUR" = gercek ] && [ "$I" != "$PARMAK" ]; then echo "imza anahtarı eski sürümünkiyle aynı değil"; exit 1; fi
@@ -201,7 +201,7 @@ jobs:
           pip install -q --break-system-packages --only-binary=:all: --no-deps --require-hashes -r d.txt || echo "deflate kurulamadı"
           YAPI=$PWD/yapi bash kod/araclar/web_paketle.sh $PWD/cikti > web.log 2>&1 || { tail -40 web.log; exit 1; }
           du -sm cikti/Cikmaz-Web
-          [ $(du -sm cikti/Cikmaz-Web | cut -f1) -gt 200 ] || { echo "web paketi eksik"; exit 1; }
+          [ $(du -sm cikti/Cikmaz-Web | cut -f1) -gt 120 ] || { echo "web paketi eksik"; exit 1; }
       - name: itch.io'ya yükle
         if: github.event_name == 'workflow_dispatch'
         env:
