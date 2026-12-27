@@ -11,7 +11,7 @@ concurrency: surum
 jobs:
   derle:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       GODOT: 4.7.2
     steps:
@@ -50,6 +50,17 @@ jobs:
           pip install -q --break-system-packages --only-binary=:all: --no-deps --require-hashes -r d.txt || echo "deflate kurulamadı"
           python3 kod/araclar/zip_sik.py cikti/Cikmaz-Windows/Cikmaz.exe cikti/Cikmaz-windows.zip
           unzip -tq cikti/Cikmaz-windows.zip
+          # Boyut sınırı: oyun farkında olmadan şişmesin (bilerek büyüdüyse sayıyı yükselt)
+          for x in "Cikmaz-linux.tar.xz 560" "Cikmaz-windows.zip 620"; do
+            set -- $x; M=$(( $(stat -c %s cikti/$1) / 1000000 )); echo "$1: $M MB (sınır $2)"
+            [ $M -le $2 ] || { echo "$1 sınırı aştı"; exit 1; }
+          done
+          # Oyunun kendini güncellemesi için parça listesi: oyuncuya yalnız değişen parçalar iner
+          if [ -f kod/araclar/guncelleme_uret.py ]; then
+            V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
+            python3 kod/araclar/guncelleme_uret.py cikti/Cikmaz/Cikmaz.x86_64 linux cikti $V
+            python3 kod/araclar/guncelleme_uret.py cikti/Cikmaz-Windows/Cikmaz.exe windows cikti $V
+          fi
           ls -l cikti
       - name: Oyunu kısaca aç
         run: |
@@ -66,10 +77,11 @@ jobs:
           V=v$(sed -n 's/^config\/version="\(.*\)"/\1/p' kod/project.godot)
           NOT=$PWD/kod/docs/SURUM_NOTU.md
           cd cikti
+          G=$(ls guncelle-*.parca guncelle-*.liste 2>/dev/null || true)
           if gh release view $V >/dev/null 2>&1; then
-            gh release upload $V Cikmaz-windows.zip Cikmaz-linux.tar.xz --clobber
+            gh release upload $V Cikmaz-windows.zip Cikmaz-linux.tar.xz $G --clobber
           else
-            gh release create $V Cikmaz-windows.zip Cikmaz-linux.tar.xz --title "ÇIKMAZ ${V#v}" --notes-file $NOT
+            gh release create $V Cikmaz-windows.zip Cikmaz-linux.tar.xz $G --title "ÇIKMAZ ${V#v}" --notes-file $NOT
           fi
           echo "Yayında: $V"
       # itch.io: GitHub sayfası açıldıktan sonra. BUTLER_API_KEY sırrı yoksa atlanır; hata verirse GitHub sürümü yine yayında kalır
